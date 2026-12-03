@@ -60,3 +60,7 @@ Output: `android/app/build/outputs/apk/release/app-release.apk`.
 ## Test data
 
 Test messages use invented names, numbers and references that follow the real formats.
+
+## Licence
+
+All rights reserved. See [LICENSE](LICENSE). This is not open source.
