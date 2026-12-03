@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.expo/
+*.log
+android/
+ios/
+
+# Release signing: never commit
+keystore.properties
+*.jks
+*.keystore
