@@ -12,6 +12,9 @@ import { planCycle } from '@/application/pay-cycle';
 import { SetupStep, SetupTarget } from '@/application/setup-steps';
 import { Suggestion } from '@/application/suggestions';
 import { isUnsorted, Transaction } from '@/domain/transaction';
+import { AssistantSheet } from '../components/AssistantSheet';
+import { PlanExplainSheet } from '../components/PlanExplainSheet';
+import { computeInsights, monthRange } from '@/application/analytics/insights';
 import { AffordSheet } from '../components/AffordSheet';
 import { ComingUpCard } from '../components/ComingUpCard';
 import { GoalsCard } from '../components/GoalsCard';
@@ -38,6 +41,7 @@ import { Card } from '../ui/Card';
 import { Distribute } from '../ui/Distribute';
 import { Icon } from '../ui/Icon';
 import { IconButton } from '../ui/IconButton';
+import { ListRow } from '../ui/ListRow';
 import { InfoButton } from '../ui/InfoButton';
 import { Screen } from '../ui/Screen';
 import { SectionHeader } from '../ui/SectionHeader';
@@ -106,6 +110,9 @@ export function DashboardScreen({ transactions, isDemo, onSeeAll, onPick, onRevi
   const [showQuiet, setShowQuiet] = useState(false);
   const [noticesOpen, setNoticesOpen] = useState(false);
   const [affordOpen, setAffordOpen] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
+  const [explainOpen, setExplainOpen] = useState(false);
+  const insights = useMemo(() => computeInsights(transactions, monthRange(now), buckets, now, budgetBase, savingsFromSalaryOnly), [transactions, buckets, budgetBase, savingsFromSalaryOnly]);
   const [covering, setCovering] = useState<string | null>(null);
   // Sample data never asks questions about the user's own money.
   const notices = isDemo ? [] : suggestions;
@@ -265,7 +272,7 @@ export function DashboardScreen({ transactions, isDemo, onSeeAll, onPick, onRevi
   const nodes: Record<string, ReactNode> = {
     balance: balanceSection,
     accounts: accounts.some((a) => a.balance !== undefined) ? <AccountsStrip key="accounts" accounts={accounts} onOpen={() => onOpenSetup('accounts')} /> : null,
-    plan: <PlanCard key="plan" plan={plan} onOpenCommitments={onOpenCommitments} onAfford={() => setAffordOpen(true)} onPickTransaction={onPick} />,
+    plan: <PlanCard key="plan" plan={plan} onOpenCommitments={onOpenCommitments} onAfford={() => setAffordOpen(true)} onExplain={() => setExplainOpen(true)} onPickTransaction={onPick} />,
     coming: forecast ? <ComingUpCard key="coming" forecast={forecast} onAfford={() => setAffordOpen(true)} /> : null,
     goals: plan.goals.length > 0 ? <GoalsCard key="goals" goals={plan.goals} short={plan.goalsShort} onOpen={onOpenGoals} /> : null,
     bills: plan.bills.length > 0 ? <UpcomingBills key="bills" occurrences={plan.bills} reserved={plan.reserved} /> : null,
@@ -285,6 +292,8 @@ export function DashboardScreen({ transactions, isDemo, onSeeAll, onPick, onRevi
         <IconButton icon="bell" label={notices.length > 0 ? `Notices, ${notices.length} new` : 'Notices'} tone="filled" badge={notices.length} onPress={() => { haptic.tap(); setNoticesOpen(true); }} />
         <IconButton icon={hideAmounts ? 'eyeOff' : 'eye'} label={hideAmounts ? 'Show amounts' : 'Hide amounts'} tone="filled" onPress={() => { haptic.tap(); onToggleHide(); }} />
       </View>
+      <AssistantSheet visible={askOpen} onClose={() => setAskOpen(false)} plan={plan} insights={insights} balance={balance} />
+      <PlanExplainSheet visible={explainOpen} onClose={() => setExplainOpen(false)} plan={plan} onPickTx={onPick} />
       <AffordSheet visible={affordOpen} onClose={() => setAffordOpen(false)} plan={plan} forecast={forecast} />
       <NoticesSheet visible={noticesOpen} onClose={() => setNoticesOpen(false)} suggestions={notices} onAccept={onAcceptSuggestion} onDismiss={onDismissSuggestion} />
 
@@ -308,6 +317,8 @@ export function DashboardScreen({ transactions, isDemo, onSeeAll, onPick, onRevi
       )}
 
       {!isDemo && hasData && <SetupCard steps={setup} onOpen={onOpenSetup} onDismiss={onDismissSetup} onSaveName={onSaveName} />}
+
+      {hasData && <ListRow title="Ask BirrPulse" subtitle="Plain answers about your money, on your phone" icon="sparkle" tone="accent" onPress={() => { haptic.tap(); setAskOpen(true); }} accessibilityHint="Opens questions and answers about your plan" />}
 
       {hasData && <AttentionStrip items={attention} onPress={(target) => (target.kind === 'bucket' ? onOpenBucket(target.id, cycle.start) : onAttention(target))} />}
 

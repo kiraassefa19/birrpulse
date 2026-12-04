@@ -160,6 +160,11 @@ export interface BudgetPlan {
   equbDue: Santim;
   /** Payments the user marked as monthly: paid this period, or still to pay at their usual amount. */
   monthlyItems: MonthlyItem[];
+  /**
+   * The biggest day-to-day payments this period (not fixed, not saving). A first-time monthly payment such as this
+   * month's rent looks like ordinary spending until it is marked monthly, so the biggest ones are worth a second look.
+   */
+  topFlexible: Array<{ tx: Transaction; amount: Santim }>;
   /** What was spent today on day-to-day things, payment by payment (the part that counts, when a payment is split). */
   todayItems: Array<{ tx: Transaction; amount: Santim }>;
   /** What is safe to spend over the rest of this week (to Sunday, or the end of the plan if sooner), after today's spending. */
@@ -240,6 +245,7 @@ export function planCycle(
   const flexibleSpent = spent - fixedSpent;
   const todayParts = counted.filter((p) => !isFixed(p) && p.tx.occurredAt >= todayStart && p.tx.occurredAt < tomorrow);
   const spentToday = todayParts.reduce((s, p) => s + p.amount, 0);
+  const topFlexible = counted.filter((p) => !isFixed(p)).sort((a, b) => b.amount - a.amount).slice(0, 3).map((p) => ({ tx: p.tx, amount: p.amount }));
 
   // What fixed costs take out of the plan, itemised as it is added up. A monthly bucket keeps its whole limit, or more
   // once its payments and bills go past it. Bills in other buckets, equb contributions the savings share cannot cover,
@@ -330,6 +336,7 @@ export function planCycle(
     equbDue,
     monthlyItems: monthly,
     commitments: sortCommitments(items),
+    topFlexible,
     todayItems: todayParts.map((p) => ({ tx: p.tx, amount: p.amount })),
     weekLeft: dailyAllowance * weekDays - spentToday,
     weekDays,

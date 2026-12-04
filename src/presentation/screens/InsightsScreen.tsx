@@ -24,6 +24,9 @@ import { Columns } from '../ui/Columns';
 import { Segmented } from '../ui/Segmented';
 import { Icon } from '../ui/Icon';
 import { IconName } from '../ui/icons';
+import { Button } from '../ui/Button';
+import { AssistantSheet } from '../components/AssistantSheet';
+import { BudgetPlan } from '@/application/pay-cycle';
 import { IconButton } from '../ui/IconButton';
 import { Screen } from '../ui/Screen';
 import { ScreenHeader } from '../ui/ScreenHeader';
@@ -32,10 +35,11 @@ import { SectionHeader } from '../ui/SectionHeader';
 import { fmtDate } from '@/application/dates';
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 
-export function InsightsScreen({ transactions, onOpenBucket, onToggleMonthly }: { transactions: Transaction[]; /** Opens Activity on one bucket's payments this month. */ onOpenBucket?: (bucketId: string) => void; /** Marks every payment to a name as monthly (or not), by the name's key, for the repeating-payments list. */ onToggleMonthly?: (payeeKey: string, on: boolean) => void }) {
+export function InsightsScreen({ transactions, onOpenBucket, onToggleMonthly, plan, balance }: { transactions: Transaction[]; /** The budget plan, for "Ask BirrPulse". Without it the button is not drawn. */ plan?: BudgetPlan; balance?: number; /** Opens Activity on one bucket's payments this month. */ onOpenBucket?: (bucketId: string) => void; /** Marks every payment to a name as monthly (or not), by the name's key, for the repeating-payments list. */ onToggleMonthly?: (payeeKey: string, on: boolean) => void }) {
   const { styles, colors, legible, scheme } = useThemedStyles(makeStyles);
   const { hideAmounts, buckets, incomeCategories, accounts, budgetBase, savingsFromSalaryOnly, budgetPeriod, payday, bills } = useConfig();
   const [showEmptyBuckets, setShowEmptyBuckets] = useState(false);
+  const [askOpen, setAskOpen] = useState(false);
   // The longer view lives behind a switch at the top, so it is one tap away without scrolling past this month.
   const [view, setView] = useState<'PERIOD' | 'YEAR' | 'TRENDS'>('PERIOD');
   const { providerLabel } = useLookups();
@@ -137,6 +141,12 @@ export function InsightsScreen({ transactions, onOpenBucket, onToggleMonthly }: 
 
   const left = (
     <>
+      {plan && (
+        <>
+          <Button title="Ask BirrPulse" icon="sparkle" variant="secondary" onPress={() => setAskOpen(true)} />
+          <AssistantSheet visible={askOpen} onClose={() => setAskOpen(false)} plan={plan} insights={ins} balance={balance} />
+        </>
+      )}
       {cards.length > 0 && (
         <Card>
           <View style={styles.stack}>
