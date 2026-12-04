@@ -23,7 +23,7 @@ import { fmtDate } from '@/application/dates';
 const dayMonth = (d: Date) => fmtDate(d, { day: 'numeric', month: 'short' });
 
 /** The answer to "how much can I spend today?", worked out from the salary cycle and the current balance. */
-export function PlanCard({ plan, onOpenCommitments, onAfford, onPickTransaction }: { plan: BudgetPlan; onOpenCommitments?: () => void; /** Opens a payment's details from the "Spent today" list. */ onPickTransaction?: (tx: Transaction) => void; /** Opens "Can I afford…?", which works with or without a known balance. */ onAfford?: () => void }) {
+export function PlanCard({ plan, onOpenCommitments, onAfford, onExplain, onPickTransaction }: { plan: BudgetPlan; /** Opens the step-by-step sum behind the safe-to-spend number. */ onExplain?: () => void; onOpenCommitments?: () => void; /** Opens a payment's details from the "Spent today" list. */ onPickTransaction?: (tx: Transaction) => void; /** Opens "Can I afford…?", which works with or without a known balance. */ onAfford?: () => void }) {
   const { styles, colors } = useThemedStyles(makeStyles);
   const { hideAmounts } = useConfig();
   const { compact } = useLayout();
@@ -121,6 +121,7 @@ export function PlanCard({ plan, onOpenCommitments, onAfford, onPickTransaction 
             </AppText>
           )}
           {live && <AppText variant="caption" color="muted" numberOfLines={3}>{week ? 'What is left of your day-to-day money for the rest of this week, after fixed costs and savings.' : 'Your day-to-day money, spread over the days left, after fixed costs and savings.'}</AppText>}
+          {live && onExplain && <Button title="How is this worked out?" variant="ghost" onPress={onExplain} />}
           {live && <SpentToday items={plan.todayItems} total={plan.spentToday} onPickTransaction={onPickTransaction} />}
           {live && onAfford && <Button title="Can I afford…?" icon="search" variant="ghost" onPress={onAfford} />}
         </View>

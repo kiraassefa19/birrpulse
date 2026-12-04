@@ -29,6 +29,7 @@ import { OptionRow } from '../ui/OptionRow';
 import { Sheet } from '../ui/Sheet';
 import { Amount } from './Amount';
 import { PaybackPicker } from './PaybackPicker';
+import { TransactionExplain } from './TransactionExplain';
 import { TransactionNotes } from './TransactionNotes';
 import { TransactionReceipt } from './TransactionReceipt';
 import { TransactionSplit } from './TransactionSplit';
@@ -51,14 +52,18 @@ interface Props {
   onToggleSalarySender: (name: string) => void;
   /** Marks this payment (or every payment to its name) as paid once a month, so the daily plan does not spread it over the days. */
   onToggleMonthly: (tx: Transaction, on: boolean) => void;
+  /** True when the person chose this payment's bucket (or its payee's) by hand; used to explain the bucket. */
+  isManualBucket?: (tx: Transaction) => boolean;
 }
+
+const notManual = () => false;
 
 function Label({ children }: { children: string }) {
   return <AppText variant="overline" color="muted" accessibilityRole="header" style={{ marginTop: spacing.sm }}>{children}</AppText>;
 }
 
 /** Bottom sheet for deciding what a transaction is: which bucket, which kind of income, a payback, or a move between my own accounts. */
-export function TransactionSheet({ tx, onClose, onEdit, transactions, messages, onLinkPaybacks, onCreateBucket, onToggleSalarySender, onToggleMonthly }: Props) {
+export function TransactionSheet({ tx, onClose, onEdit, transactions, messages, onLinkPaybacks, onCreateBucket, onToggleSalarySender, onToggleMonthly, isManualBucket = notManual }: Props) {
   const { styles, colors, legible, scheme } = useThemedStyles(makeStyles);
   const { buckets, salarySenders, incomeCategories, equbs, hideAmounts, monthlyPayees } = useConfig();
   const { accountLabel } = useLookups();
@@ -177,6 +182,7 @@ export function TransactionSheet({ tx, onClose, onEdit, transactions, messages, 
   const cost = costBreakdown(tx);
   const originals = sourceMessages(tx, messages);
   const bucket = buckets.find((b) => b.id === tx.bucket);
+  const bucketLabel = (id: string) => buckets.find((b) => b.id === id)?.label;
   const isSplit = debit && !tx.isInternal && !!tx.splits && tx.splits.length >= 2;
   const splitParts = isSplit ? bucketParts(tx).flatMap((p) => (p.bucket ? [{ bucket: p.bucket }] : [])) : [];
   const incomeType = incomeCategories.find((c) => c.id === tx.income);
@@ -218,6 +224,8 @@ export function TransactionSheet({ tx, onClose, onEdit, transactions, messages, 
           )}
         </View>
       </Card>
+
+      <TransactionExplain tx={tx} bucketLabel={bucketLabel} isManualBucket={isManualBucket} />
 
       {cost.length > 0 && (
         <Card padding="md">

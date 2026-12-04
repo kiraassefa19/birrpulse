@@ -92,8 +92,8 @@ export function netAmount(tx: Pick<Transaction, 'direction' | 'amount' | 'fee' |
   return tx.direction === 'DEBIT' ? tx.amount + (tx.fee ?? 0) - (tx.repaid ?? 0) : tx.amount - (tx.paybackApplied ?? 0);
 }
 
-/** Every id this transaction answers to: its own and those of any duplicate messages merged into it. */
 /** Money out with no bucket yet and no decision to leave it without one. */
 export const isUnsorted = (t: Pick<Transaction, 'direction' | 'isInternal' | 'bucket' | 'noBucket'>): boolean => t.direction === 'DEBIT' && !t.isInternal && !t.bucket && !t.noBucket;
 
+/** Every id this transaction answers to: its own and those of any duplicate messages merged into it. */
 export const idsOf = (tx: Pick<Transaction, 'id' | 'alsoIds'>): string[] => [tx.id, ...(tx.alsoIds ?? [])];

@@ -1,3 +1,5 @@
+import { manualBucketChoice } from '@/application/bills';
+import { planFromSettings } from '@/application/plan-from-settings';
 import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -249,6 +251,9 @@ function AppContent({ settings, update, ready }: { settings: AppSettings; update
 
 
   const balance = useMemo(() => spendingBalance(accountSummaries), [accountSummaries]);
+  // The plan the helper on Insights answers from; the same one Home shows.
+  const assistantPlan = useMemo(() => planFromSettings(transactions, settings, { balance }), [transactions, settings, balance]);
+  const isManualBucket = useMemo(() => manualBucketChoice(bucketRules), [bucketRules]);
 
   const exportCsv = useCallback(async (range: ExportRange = 'ALL') => {
     const since = exportSince(range);
@@ -595,7 +600,7 @@ function AppContent({ settings, update, ready }: { settings: AppSettings; update
               {tab === 'activity' && (
                 <TransactionsScreen key={`${activityFilter}:${activityRange?.from?.getTime() ?? ''}`} transactions={transactions} initialFilter={activityFilter} initialRange={activityRange} onPick={onPick} refreshing={syncing} onRefresh={sync} accounts={accountSummaries} onOpenSettings={(section) => { setSettingsFocus({ section, nonce: Date.now() }); setTab('settings'); }} onAssignMany={assignBucketToMany} onChangeSavedViews={(views) => update({ ...settings, savedViews: views })} />
               )}
-              {tab === 'insights' && <InsightsScreen transactions={transactions} onOpenBucket={(id) => openActivity(bucketFilter(id))} onToggleMonthly={(key, on) => update({ ...settings, monthlyPayees: on ? [...settings.monthlyPayees.filter((m) => m !== `payee:${key}`), `payee:${key}`] : settings.monthlyPayees.filter((m) => m !== `payee:${key}`) })} />}
+              {tab === 'insights' && <InsightsScreen transactions={transactions} plan={assistantPlan} balance={balance} onOpenBucket={(id) => openActivity(bucketFilter(id))} onToggleMonthly={(key, on) => update({ ...settings, monthlyPayees: on ? [...settings.monthlyPayees.filter((m) => m !== `payee:${key}`), `payee:${key}`] : settings.monthlyPayees.filter((m) => m !== `payee:${key}`) })} />}
               {tab === 'settings' && <SettingsScreen key={settingsReset} transactions={transactions} settings={settings} onChange={update} onSync={sync} onSyncRange={syncRange} syncing={syncing} lastSynced={lastSynced} isDemo={source === 'demo'} onDiscover={discover} onCollectSamples={collectSamples} accountSummaries={accountSummaries} monthBudgetBase={monthBudgetBase} onExport={exportCsv} history={history} onClearHistory={clearHistory} lastAdded={lastAdded} diagnostics={diagnostics} onTestAlert={testAlert} onRefreshWidgets={refreshWidgets} onBackup={makeBackup} onRestore={restoreBackup} balance={balance} messages={messages} focus={settingsFocus} onFocusHandled={() => setSettingsFocus(undefined)} />}
             </View>
             <TabBar active={tab} onChange={(t) => {
@@ -603,7 +608,7 @@ function AppContent({ settings, update, ready }: { settings: AppSettings; update
                 if (t === 'settings' && tab === 'settings') setSettingsReset((n) => n + 1);
                 setTab(t);
               }} />
-            <TransactionSheet tx={pickedTx} onClose={() => setPicking(null)} onEdit={edit} transactions={transactions} messages={messages} onLinkPaybacks={linkPaybacks} onCreateBucket={createBucket} onToggleSalarySender={(name) => update({ ...settings, salarySenders: toggleSalarySender(settings.salarySenders, name) })} onToggleMonthly={(t, on) => update({ ...settings, monthlyPayees: setMonthly(settings.monthlyPayees, t, on) })} />
+            <TransactionSheet tx={pickedTx} isManualBucket={isManualBucket} onClose={() => setPicking(null)} onEdit={edit} transactions={transactions} messages={messages} onLinkPaybacks={linkPaybacks} onCreateBucket={createBucket} onToggleSalarySender={(name) => update({ ...settings, salarySenders: toggleSalarySender(settings.salarySenders, name) })} onToggleMonthly={(t, on) => update({ ...settings, monthlyPayees: setMonthly(settings.monthlyPayees, t, on) })} />
           </>
         )}
       </View>
